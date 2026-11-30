@@ -378,15 +378,15 @@ td{padding:10px 14px;border-bottom:1px solid var(--border);}
 
     <!-- RESET LOGIN TAB -->
     <div id="panelCredentials" style="display:none;">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:20px;">Reset the username and password for this school's admin login. Use this if the school is locked out.</p>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:20px;">Reset the username and password for this school's admin login. Use this to reset an existing school user's password. The account and its role are preserved; the user must set a new password at next login.</p>
       <div class="form-grid">
         <div class="form-field">
           <label>Username</label>
           <input type="text" id="resetUsername" value="ADMIN" style="text-transform:uppercase;">
         </div>
         <div class="form-field">
-          <label>New Password</label>
-          <input type="text" id="resetPassword" placeholder="e.g. SCHOOL2025">
+          <label>Temporary Password (12+ characters)</label>
+          <input type="password" id="resetPassword" placeholder="Enter a temporary password" autocomplete="new-password">
         </div>
         <div class="form-field">
           <label>Display Name</label>
@@ -1074,17 +1074,17 @@ async function resetSchoolCredentials(){
     msgEl.textContent='Please enter both username and password.';
     msgEl.style.display='block';msgEl.style.background='rgba(220,38,38,0.1)';msgEl.style.color='#dc2626';return;
   }
-  if(password.length < 4){
-    msgEl.textContent='Password must be at least 4 characters.';
+  if(password.length < 12){
+    msgEl.textContent='Password must be at least 12 characters.';
     msgEl.style.display='block';msgEl.style.background='rgba(220,38,38,0.1)';msgEl.style.color='#dc2626';return;
   }
-  if(!confirm('Reset login for '+slug+' to:\nUsername: '+username+'\nPassword: '+password+'?')) return;
+  if(!confirm('Reset the existing account '+username+' for '+slug+'? The user will be required to choose a new password at next login.')) return;
   try {
     msgEl.textContent='Resetting...';msgEl.style.display='block';
     msgEl.style.background='rgba(0,212,255,0.1)';msgEl.style.color='var(--accent)';
     const r = await saApi('POST', '/super/schools/'+slug+'/reset-user', {username, password, displayName, role});
     if(r.success){
-      msgEl.textContent='Reset successful! Login: '+username+' / '+password;
+      msgEl.textContent='Temporary password set for '+username+'. The user must choose a new password at next login.';
       msgEl.style.background='rgba(5,150,105,0.1)';msgEl.style.color='#059669';
       toast('Login credentials reset for '+slug,'success');
     } else {
