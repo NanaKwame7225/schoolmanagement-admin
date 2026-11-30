@@ -97,6 +97,16 @@ td{padding:10px 14px;border-bottom:1px solid var(--border);}
     </div>
     <button class="btn btn-primary" onclick="doSALogin()" id="loginBtn">▶ Login</button>
     <div class="error" id="loginError"></div>
+    <button type="button" class="btn btn-secondary" style="width:100%;margin-top:14px;" onclick="toggleRecoveryPanel()">Forgot Super Admin password? Recover access</button>
+    <div id="recoveryPanel" style="display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--border);">
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px;">One-time Super Admin Recovery</div>
+      <div class="field"><label>Recovery Key</label><input type="password" id="saRecoveryKey" autocomplete="off"></div>
+      <div class="field"><label>Super Admin Username</label><input type="text" id="saRecoveryUser" value="SUPERADMIN" autocomplete="off"></div>
+      <div class="field"><label>New Password (minimum 12 characters)</label><input type="password" id="saNewPassword" autocomplete="new-password"></div>
+      <button type="button" class="btn btn-primary" id="recoveryBtn" onclick="recoverSuperAdmin()">Reset Super Admin Password</button>
+      <div class="error" id="recoveryError"></div>
+      <p style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.5;">This recovery can be used only once. It changes the platform Super Admin password and signs out existing Super Admin sessions. It does not change school administrator accounts or school data.</p>
+    </div>
   </div>
 </div>
 
@@ -487,6 +497,45 @@ function showStatus(msg, type) {
     el.style.cursor = 'pointer';
     el.onclick = function(){ el.onclick=null; el.style.cursor='default'; loadDashboard(); };
     setTimeout(()=>{ el.style.display='none'; el.onclick=null; }, 8000);
+  }
+}
+
+function toggleRecoveryPanel() {
+  var panel = document.getElementById('recoveryPanel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+async function recoverSuperAdmin() {
+  var key = document.getElementById('saRecoveryKey').value;
+  var username = document.getElementById('saRecoveryUser').value.trim();
+  var password = document.getElementById('saNewPassword').value;
+  var err = document.getElementById('recoveryError');
+  var btn = document.getElementById('recoveryBtn');
+  err.style.display = 'none';
+  if (!key || !username || password.length < 12) {
+    err.textContent = 'Enter the recovery key, username, and a new password of at least 12 characters.';
+    err.style.display = 'block'; return;
+  }
+  if (!confirm('Reset the platform Super Admin password now? This is a one-time action and will invalidate all existing Super Admin sessions.')) return;
+  btn.disabled = true; btn.textContent = 'Recovering...';
+  try {
+    var awake = await wakeBackend();
+    if (!awake) throw new Error('Server is starting. Please try again shortly.');
+    var result = await saApi('POST', '/super/recovery/reset', { recoveryKey: key, username: username, password: password });
+    document.getElementById('saUser').value = username;
+    document.getElementById('saPass').value = '';
+    document.getElementById('saRecoveryKey').value = '';
+    document.getElementById('saNewPassword').value = '';
+    document.getElementById('recoveryPanel').style.display = 'none';
+    err.style.display = 'none';
+    var loginError = document.getElementById('loginError');
+    loginError.textContent = result.message + ' Please sign in with your new password.';
+    loginError.style.display = 'block';
+  } catch(e) {
+    err.textContent = e.message || 'Recovery failed.';
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Reset Super Admin Password';
   }
 }
 
